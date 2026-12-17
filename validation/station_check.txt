@@ -1,0 +1,34 @@
+Prüfung Jahreskarten TabsY gegen MeteoSchweiz-Klimastationen (NBCN, homogene Jahresmittel), 14.12.2026
+
+Station                | Erw. 2016–25 Station  Raster | Einzeljahre: mittl. Abw.  Korrelation
+Altdorf                |                 2.03   2.03 |                    0.00        1.000
+Andermatt              |                 2.06   2.12 |                    0.06        0.999
+Basel / Binningen      |                 2.20   2.20 |                    0.00        1.000
+Bern / Zollikofen      |                 2.14   2.14 |                    0.00        1.000
+La Chaux-de-Fonds      |                 2.21   2.21 |                    0.00        1.000
+Château-d'Oex          |                 2.44   2.44 |                    0.00        1.000
+Chaumont               |                 2.24   2.24 |                    0.00        1.000
+Davos                  |                 1.97   1.97 |                    0.00        1.000
+Elm                    |                 2.27   2.30 |                    0.06        0.997
+Engelberg              |                 2.16   2.21 |                    0.06        0.997
+Grächen                |                 2.25   2.18 |                    0.06        0.999
+Grimsel Hospiz         |                 2.13   2.14 |                    0.01        1.000
+Col du Grand St-Bernar |                 2.18   2.10 |                    0.06        0.999
+Genève / Cointrin      |                 2.25   2.25 |                    0.00        1.000
+Jungfraujoch           |                 1.99   2.13 |                    0.10        0.997
+Lugano                 |                 2.14   2.14 |                    0.00        1.000
+Luzern                 |                 2.20   2.20 |                    0.00        1.000
+Meiringen              |                 2.22   2.20 |                    0.03        1.000
+Neuchâtel              |                 2.13   2.13 |                    0.00        1.000
+Locarno / Monti        |                 2.25   2.25 |                    0.00        1.000
+Bad Ragaz              |                 2.30   2.30 |                    0.00        1.000
+Säntis                 |                 2.03   2.18 |                    0.09        0.998
+Samedan                |                 1.79   1.79 |                    0.00        1.000
+S. Bernardino          |                 1.86   1.73 |                    0.02        0.998
+Segl-Maria             |                 1.85   1.85 |                    0.00        1.000
+Sion                   |                 2.30   2.30 |                    0.00        1.000
+Zürich / Fluntern      |                 2.19   2.19 |                    0.00        1.000
+St. Gallen             |                 2.24   2.24 |                    0.01        1.000
+
+28 Stationen. Erwärmung 2016–2025 vs. 1961–1990, Raster minus Station: mittel 0.01, mittl. Betrag 0.03, max 0.15 °C
+Einzeljahre (Abweichung zu 1961–1990): Korrelation Raster/Station im Mittel 0.999, mindestens 0.997

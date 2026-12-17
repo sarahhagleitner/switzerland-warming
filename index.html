@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Schweiz wird wärmer</title>
+<meta name="claude:search" content="Interaktive Rasterkarte der Schweiz aus rund 44.600 Quadratkilometer-Zellen mit gemessenen Jahresmitteltemperaturen von 1961 bis 2025. Ein Regler und eine Abspielen-Taste führen durch gleitende 10-Jahres-Mittel, eine runde Lupe vergrössert beim Überfahren einen Ausschnitt. Die Farbe zeigt die Temperatur von Weiss bis Orange, schwarze Punkte die Erwärmung gegenüber 1961–1990. Darüber steht ein Balkendiagramm mit jedem einzelnen Jahr, auf der Karte sind die grössten Städte mit ihren Stadtgrenzen eingezeichnet. Klimawandel-Datenvisualisierung, Zeitreihenkarte, ähnlich den Warming Stripes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#8c8c8c,#9a9a9a);--line:light-dark(#e6e1de,#3a3636);--acc:#f26a2d;--kalt:light-dark(#c9c4c1,#5a5554)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Helvetica,Arial,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+h1{font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10px;letter-spacing:-.01em;text-transform:uppercase;text-wrap:balance}
+.lead{max-width:66ch;margin:0 0 32px;color:var(--soft)}
+.vergleich{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);margin:0 0 6px}
+.zahlen{display:flex;flex-wrap:wrap;gap:12px 64px;margin:0 0 40px}
+.zahlen div{display:flex;flex-direction:column}
+.zahlen b{font-weight:700;letter-spacing:-.01em;font-size:clamp(28px,4vw,40px);line-height:1.1}
+.zahlen span{font-size:14px;color:var(--soft);max-width:26ch}
+/* Steuerleiste: bleibt beim Scrollen oben, damit Regler und Karte immer zusammen sichtbar sind */
+.zeit{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.kopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;margin:0 0 8px}
+.zeit h2{font-size:14px;font-weight:700;margin:0;text-transform:uppercase;letter-spacing:.04em}
+.zeit h2 span{font-weight:400;text-transform:none;letter-spacing:0;color:var(--soft)}
+.steuer{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+#chart{display:block;width:100%;height:84px;cursor:pointer}
+.diag{position:relative}
+.tipp{position:absolute;top:calc(100% + 4px);z-index:6;width:max-content;max-width:300px;padding:10px 12px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;border-radius:6px;pointer-events:none}
+.tipp b{font-weight:700}
+.tipp p{margin:4px 0 0;opacity:.8}
+.steuer input{display:block;-webkit-appearance:none;appearance:none;height:30px;margin:0;background:transparent;cursor:grab}
+.steuer input:active{cursor:grabbing}
+.steuer input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+.steuer input::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+.steuer input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--acc);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--acc)}
+.steuer input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--acc)}
+.steuer input:focus-visible,.steuer button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.steuer button{font:inherit;font-size:15px;font-weight:700;min-height:48px;min-width:152px;padding:0 20px;border:0;border-radius:999px;background:var(--acc);color:#fff;cursor:pointer}
+.steuer button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stand{font-size:18px;margin:0}
+.stand b{font-weight:700}
+.info{font-size:14px;color:var(--soft);min-height:1.55em;margin:6px 0 0}
+.info b{color:var(--ink);font-weight:700}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:zoom-in}
+canvas.nah{cursor:zoom-out}
+.karte{display:grid;grid-template-columns:170px 1fr;gap:28px;align-items:start}
+.legende{display:flex;flex-direction:column;gap:32px;font-size:14px;padding-top:4px}
+.legende h2{font-size:14px;font-weight:700;margin:0 0 12px;line-height:1.3}
+.legende h2 span{display:block;font-weight:400;font-size:12px;color:var(--soft);margin-top:2px}
+.legende h2 small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:0 0 4px}
+.skala{display:flex}
+.rampe{width:12px;height:240px;box-shadow:inset 0 0 0 1px var(--line)}
+.ticks{position:relative;height:240px;width:64px;color:var(--soft);font-size:12px;line-height:1}
+.ticks span{position:absolute;left:0;display:flex;align-items:center;gap:6px;transform:translateY(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ticks span::before{content:"";width:6px;height:1px;background:var(--ink)}
+.punkte{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+@media (max-width:720px){
+  .karte{grid-template-columns:1fr}
+  .legende{order:2;flex-direction:row;flex-wrap:wrap;gap:20px 40px}
+  .rampe,.ticks{height:170px}
+}
+.punkte span{display:inline-flex;align-items:center;gap:10px;font-size:12px;color:var(--soft)}
+.punkte b{display:inline-flex;justify-content:center;align-items:center;width:14px}
+.punkte i{display:inline-block;border-radius:50%;background:var(--ink)}
+footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;line-height:1.5;color:var(--soft);opacity:.8}
+footer p{margin:0 0 4px;max-width:110ch}
+footer a{color:inherit;text-decoration-color:var(--line);text-underline-offset:2px}
+#lade{color:var(--soft)}
+.sprache{display:flex;justify-content:flex-end;gap:2px;margin:-8px 0 8px}
+.sprache button{font:inherit;font-size:14px;font-weight:700;letter-spacing:.04em;min-height:36px;min-width:40px;padding:0 8px;border:0;background:none;color:var(--soft);cursor:pointer}
+.sprache button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
+.sprache button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<nav class="sprache" aria-label="Sprache / Language"><button data-l="de" lang="de">DE</button><button data-l="en" lang="en">EN</button></nav>
+<h1 data-t="titel">Wie sich die Schweiz seit 1961 erwärmt hat</h1>
+<p class="lead" data-t="lead"></p>
+<p class="vergleich" id="vergleich"></p>
+<div class="zahlen" id="zahlen"></div>
+
+<div class="zeit" id="zeit">
+  <div class="kopf">
+    <h2 data-t="waehlen"></h2>
+    <p class="stand" id="stand"></p>
+  </div>
+  <div class="steuer">
+    <button id="spiel" aria-pressed="false"></button>
+    <div>
+      <div class="diag"><svg id="chart" role="img" data-a="a_chart"></svg><div class="tipp" id="tipp" hidden></div></div>
+      <input type="range" id="t" min="1970" max="2025" value="2025" data-a="a_regler">
+    </div>
+  </div>
+  <div class="info" id="info" aria-live="polite"></div>
+</div>
+<div class="karte">
+<div class="legende">
+  <div><h2 data-t="l_temp"></h2><div class="skala"><div class="rampe" id="rampe"></div><div class="ticks" id="ticks"></div></div></div>
+  <div><h2 data-t="l_erw"></h2><div class="punkte" id="punkte"></div></div>
+</div>
+<div><p id="lade" data-t="lade"></p><canvas id="c" data-a="a_karte"></canvas></div>
+</div>
+<footer>
+  <p data-t="f_daten"></p>
+  <p data-t="f_pruef"></p>
+  <p data-t="f_ref"></p>
+  <p data-t="f_grenzen"></p>
+  <p data-t="f_gest"></p>
+</footer>
+</main>
+<script>
+{
+const RAMPE=[[255,255,255],[254,241,235],[254,230,219],[253,219,206],[252,209,192],[251,199,176],[250,188,162],[249,178,151],[249,170,138],[248,160,126],[247,152,115],[246,144,104],[245,136,93],[245,129,84],[244,122,72],[243,113,62],[242,107,54],[241,100,45]];
+const T0=-12,T1=14;
+const $=id=>document.getElementById(id);
+const c=$('c'),ctx=c.getContext('2d'),info=$('info'),reg=$('t'),svg=$('chart');
+let D=null,OV=null,hover=-1,aktuell=null,timer=null;
+// Sprache: Deutsch, oder Englisch über den Umschalter bzw. den Link …#en
+const QUELLE='<a href="https://data.geo.admin.ch/browser/#/collections/ch.meteoschweiz.ogd-surface-derived-grid">Open Government Data</a>';
+const TXT={
+de:{titel:'Wie sich die Schweiz seit 1961 erwärmt hat',
+  lead:'Die Temperaturen in der Schweiz steigen regional unterschiedlich stark. Die interaktive Karte zeigt, wie sich die Jahresmitteltemperatur zwischen 1961 und 2025 für jeden Quadratkilometer des Landes verändert hat. Um langfristige Entwicklungen sichtbar zu machen, werden die Messwerte über jeweils zehn Jahre gemittelt.',
+  vergleich:F=>`${F.von}–${F.bis} im Vergleich zu 1961–1990`,
+  z1:'Temperaturanstieg im Schweizer Landesmittel',
+  z2:'der Landesfläche erwärmten sich um mindestens 2 °C',
+  waehlen:'Zeitliche Entwicklung <span>– Zeitraum über den Regler oder per Klick auswählen</span>',
+  spiel:'▶ Abspielen',pause:'❚❚ Pausieren',
+  leer:'Lokale Temperaturwerte lassen sich mit dem Mauszeiger erkunden. Ein Klick zoomt näher heran.',
+  leer_touch:'Lokale Temperaturwerte lassen sich durch Tippen auf die Karte erkunden.',
+  l_temp:'<small>Farbe</small>Mittlere Jahrestemperatur<span>Durchschnitt des gewählten Zehnjahreszeitraums</span>',
+  l_erw:'<small>Punktgrösse</small>Temperaturanstieg<span>Gegenüber dem Referenzzeitraum 1961–1990</span>',
+  stufen:['ab +2,5 °C','+2,0 bis +2,5 °C','+1,5 bis +2,0 °C','unter +1,5 °C'],
+  lade:'Daten werden geladen …',fehler:'Die Daten konnten nicht geladen werden. Für die lokale Ansicht ist ein Webserver erforderlich (z. B. python3 -m http.server).',
+  stand:(F,a)=>`<b>${F.von}–${F.bis}</b> · Ø ${zahl(F.ch)} °C · ${vz(a)} °C`,
+  zelle:(q,F)=>`Ausgewählter Quadratkilometer: <b>${zahl(D.ref[q]/10)} °C</b> (1961–1990) → <b>${zahl(F.t[q])} °C</b> (${F.von}–${F.bis}) · Veränderung <b>${vz(F.d[q])} °C</b>`,
+  jahr:(j,t,a)=>`<b>${j}</b> · ${zahl(t)} °C · ${vz(a)} °C`,
+  tipp:'Teil des gewählten Zehnjahreszeitraums',
+  f_daten:`Daten: MeteoSchweiz, räumliche Klimaanalysen, Jahresmitteltemperatur (TabsY) 1961–2025, Rasterauflösung 1 km (${QUELLE}). Methode: Frei (2014), International Journal of Climatology. Die Rasterdaten beruhen auf interpolierten Stationsmessungen. In der Übersicht ist jedes Kästchen der Mittelwert aus 3\u00a0×\u00a03\u00a0km, die Lupe zeigt die einzelnen Quadratkilometer.`,
+  f_pruef:'Prüfung: An 28 Klimastationen von MeteoSchweiz (NBCN) weicht die Erwärmung im Raster um höchstens 0,15\u00a0°C von den Messungen ab, im Mittel um 0,03\u00a0°C.',
+  f_ref:'Referenzzeitraum 1961–1990: Klimanormperiode der Weltorganisation für Meteorologie (WMO), die als Vergleichsbasis für die langfristige Erwärmung dient.',
+  f_grenzen:'Stadtgrenzen: swisstopo, swissBOUNDARIES3D. Gemeindestandorte: geo.admin.ch.',
+  f_gest:'Konzept, Gestaltung und Datenaufbereitung: <a href="https://sarahhagleitner.com">Sarah Hagleitner</a>, auf Grundlage eines Workshops an der SUPSI. Programmiert mit Unterstützung von Claude (Anthropic).',
+  a_chart:'Balkendiagramm: Jahresmitteltemperatur der Schweiz für jedes Jahr, verglichen mit 1961–1990',a_regler:'Letztes Jahr des Zehnjahreszeitraums',
+  a_karte:'Rasterkarte der Schweiz mit der mittleren Jahrestemperatur je Quadratkilometer',
+  stadt:{}},
+en:{titel:'How Switzerland has warmed since 1961',
+  lead:'Temperatures in Switzerland are rising at different rates from region to region. The interactive map shows how the mean annual temperature changed between 1961 and 2025 for every square kilometre of the country. To reveal long-term trends, the measurements are averaged over ten-year periods.',
+  vergleich:F=>`${F.von}–${F.bis} compared with 1961–1990`,
+  z1:'Temperature rise, Swiss national average',
+  z2:'of the country’s area warmed by at least 2 °C',
+  waehlen:'Change over time <span>– select a period with the slider or by clicking a bar</span>',
+  spiel:'▶ Play',pause:'❚❚ Pause',
+  leer:'Explore local temperatures with the mouse pointer. Click to zoom in further.',
+  leer_touch:'Tap the map to explore local temperatures.',
+  l_temp:'<small>Colour</small>Mean annual temperature<span>Average of the selected ten-year period</span>',
+  l_erw:'<small>Dot size</small>Temperature rise<span>Relative to the 1961–1990 reference period</span>',
+  stufen:['+2.5 °C or more','+2.0 to +2.5 °C','+1.5 to +2.0 °C','below +1.5 °C'],
+  lade:'Loading data …',fehler:'The data could not be loaded. Viewing the page locally requires a web server (e.g. python3 -m http.server).',
+  stand:(F,a)=>`<b>${F.von}–${F.bis}</b> · Ø ${zahl(F.ch)} °C · ${vz(a)} °C`,
+  zelle:(q,F)=>`Selected square kilometre: <b>${zahl(D.ref[q]/10)} °C</b> (1961–1990) → <b>${zahl(F.t[q])} °C</b> (${F.von}–${F.bis}) · change <b>${vz(F.d[q])} °C</b>`,
+  jahr:(j,t,a)=>`<b>${j}</b> · ${zahl(t)} °C · ${vz(a)} °C`,
+  tipp:'Part of the selected ten-year period',
+  f_daten:`Data: MeteoSwiss, spatial climate analyses, mean annual temperature (TabsY) 1961–2025, 1 km grid resolution (${QUELLE}). Method: Frei (2014), International Journal of Climatology. The grid data are based on interpolated station measurements. In the overview, each square is the mean of 3\u00a0×\u00a03\u00a0km; the magnifier shows the individual square kilometres.`,
+  f_pruef:'Validation: at 28 MeteoSwiss climate stations (NBCN), the warming in the grid differs from the measured values by at most 0.15\u00a0°C, 0.03\u00a0°C on average.',
+  f_ref:'Reference period 1961–1990: climate normal period of the World Meteorological Organization (WMO), used as the baseline for long-term warming.',
+  f_grenzen:'City boundaries: swisstopo, swissBOUNDARIES3D. Municipality locations: geo.admin.ch.',
+  f_gest:'Concept, design and data processing: <a href="https://sarahhagleitner.com">Sarah Hagleitner</a>, based on a workshop at SUPSI. Coded with the assistance of Claude (Anthropic).',
+  a_chart:'Bar chart: mean annual temperature in Switzerland for every year, compared with 1961–1990',a_regler:'Last year of the ten-year period',
+  a_karte:'Grid map of Switzerland showing the mean annual temperature per square kilometre',
+  stadt:{'Zürich':'Zurich','Genève':'Geneva','Luzern':'Lucerne'}}};
+let L=(location.hash==='#en'||new URLSearchParams(location.search).get('lang')==='en'||window.START_LANG==='en')?'en':'de';
+const BERUEHRUNG=matchMedia('(hover: none)').matches;
+const T=k=>TXT[L][k==='leer'&&BERUEHRUNG?'leer_touch':k];
+const zahl=(x,n=1)=>{const s=x.toFixed(n).replace('-','−');return L==='de'?s.replace('.',','):s};
+// Vorzeichen immer zeigen; Werte, die auf 0,0 runden, als ±0,0 (kein «+0,0» oder «−0,0»)
+const vz=x=>{const r=Math.round(x*10)/10;return r===0?'±'+zahl(0):(r>0?'+':'')+zahl(r)};
+
+function farbe(t){
+  const x=Math.min(Math.max((t-T0)/(T1-T0),0),1)*(RAMPE.length-1),k=Math.min(Math.floor(x),RAMPE.length-2),f=x-k;
+  const a=RAMPE[k],b=RAMPE[k+1];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')})`}
+function punkt(d){return d>=2.5?12.3/17.6:d>=2?9/17.6:d>=1.5?5.6/17.6:0}
+
+$('rampe').style.background=`linear-gradient(0deg,${Array.from({length:27},(_,i)=>farbe(T0+i/26*(T1-T0))).join(',')})`;
+$('ticks').innerHTML=[14,10,5,0,-5,-12].map(t=>`<span style="top:${(T1-t)/(T1-T0)*100}%">${zahl(t,0)}\u00a0°C</span>`).join('');
+// wie die Temperaturskala: stärkste Erwärmung oben
+function punkteLegende(){$('punkte').innerHTML=[2.5,2,1.5,0].map((d,k)=>{const px=punkt(d)*20;
+  return `<span><b><i style="width:${px}px;height:${px}px"></i></b>${T('stufen')[k]}</span>`}).join('')}
+
+function b64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)}
+
+// 10-Jahres-Mittel bis zum Jahr "bis": Temperatur und Erwärmung je Zelle
+function fenster(bis){
+  const n=D.zellen.length,t=new Float32Array(n),d=new Float32Array(n);
+  const k1=bis-D.jahre[0],k0=k1-D.fenster+1;
+  for(let k=k0;k<=k1;k++){const o=k*n;for(let z=0;z<n;z++)d[z]+=D.anom[o+z]}
+  for(let z=0;z<n;z++){d[z]/=D.fenster*10;t[z]=D.ref[z]/10+d[z]}
+  let ch=0;for(let k=k0;k<=k1;k++)ch+=D.ch[k];ch/=D.fenster;
+  return {bis,von:bis-D.fenster+1,t,d,ch};
+}
+
+// Zeichnet die Karte (oder einen Ausschnitt) mit Zellgrösse z, verschoben um ox/oy
+// Übersicht: je KM×KM Quadratkilometer zu einem Kästchen zusammenfassen (Mittel der echten 1-km-Werte;
+// Kästchen nur, wenn mindestens halb in der Schweiz). Die Lupe zeigt weiterhin jeden einzelnen Quadratkilometer.
+const KM=3;let GROB=null;
+function grobDaten(k){
+  const F=aktuell;if(GROB&&GROB.F===F&&GROB.k===k)return GROB;
+  const w=Math.ceil(D.w/k),h=Math.ceil(D.h/k),st=new Float32Array(w*h),sd=new Float32Array(w*h),n=new Uint16Array(w*h);
+  D.zellen.forEach((z,q)=>{const i=Math.floor((z%D.w)/k),j=Math.floor(Math.floor(z/D.w)/k),o=j*w+i;st[o]+=F.t[q];sd[o]+=F.d[q];n[o]++});
+  return GROB={F,k,w,h,st,sd,n};
+}
+function maleGrob(g,z,ox,oy,k){
+  const G=grobDaten(k),zk=z*k,ink=getComputedStyle(document.body).color,liste=[];
+  for(let j=0;j<G.h;j++)for(let i=0;i<G.w;i++){const o=j*G.w+i;if(G.n[o]>=k*k/2)liste.push(o,i,j)}
+  for(let m=0;m<liste.length;m+=3){g.fillStyle=farbe(G.st[liste[m]]/G.n[liste[m]]);g.fillRect(ox+liste[m+1]*zk,oy+liste[m+2]*zk,zk+.5,zk+.5)}
+  g.strokeStyle='rgba(120,110,108,.35)';g.lineWidth=.6;g.beginPath();
+  for(let m=0;m<liste.length;m+=3)g.rect(ox+liste[m+1]*zk,oy+liste[m+2]*zk,zk,zk);g.stroke();
+  g.fillStyle=ink;
+  for(let m=0;m<liste.length;m+=3){const r=punkt(G.sd[liste[m]]/G.n[liste[m]])*zk/2;if(!r)continue;
+    g.beginPath();g.arc(ox+(liste[m+1]+.5)*zk,oy+(liste[m+2]+.5)*zk,r,0,7);g.fill()}
+}
+function male(g,z,ox,oy,i0,i1,j0,j1,fs,anz,grob=1){
+  const W=D.w,F=aktuell,ink=getComputedStyle(document.body).color;
+  i0=Math.max(0,i0);j0=Math.max(0,j0);i1=Math.min(W-1,i1);j1=Math.min(D.h-1,j1);
+  const zellen=[];
+  if(grob>1)maleGrob(g,z,ox,oy,grob);else{
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=D.gi[j*W+i];if(q>=0)zellen.push(q,i,j)}
+  for(let n=0;n<zellen.length;n+=3){g.fillStyle=farbe(F.t[zellen[n]]);g.fillRect(ox+zellen[n+1]*z,oy+zellen[n+2]*z,z+.5,z+.5)}}
+  if(z>=4){g.strokeStyle='rgba(120,110,108,.25)';g.lineWidth=z>=12?1:.5;g.beginPath();
+    for(let n=0;n<zellen.length;n+=3)g.rect(ox+zellen[n+1]*z,oy+zellen[n+2]*z,z,z);g.stroke()}
+  g.fillStyle=ink;
+  for(let n=0;n<zellen.length;n+=3){const r=punkt(F.d[zellen[n]])*z/2;if(!r)continue;
+    g.beginPath();g.arc(ox+(zellen[n+1]+.5)*z,oy+(zellen[n+2]+.5)*z,r,0,7);g.fill()}
+  if(OV){
+    const X=e=>ox+(e-D.e0)/1000*z,Y=n=>oy+(D.n0-n)/1000*z;
+    g.strokeStyle='#fff';g.lineWidth=Math.min(1.2,Math.max(.6,z*.12));g.lineJoin='round';g.beginPath();
+    for(const l of OV.linien){l.punkte.forEach(([e,n],i)=>i?g.lineTo(X(e),Y(n)):g.moveTo(X(e),Y(n)));g.closePath()}
+    g.stroke();
+    g.font=`700 ${fs}px Inter,Helvetica,Arial,sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';
+    // Weiss auf der Karte; ragt ein Name doch über den Rand (sehr schmale Fenster), ist dieser Teil dunkel
+    for(const b of beschriftung(g,z,ox,oy,X,Y,fs,anz)){
+      const w=g.measureText(b.name).width,i0=Math.floor((b.x-ox)/z),i1=Math.floor((b.x+w-ox)/z),j0=Math.floor((b.y-fs-oy)/z),j1=Math.floor((b.y+fs-oy)/z);
+      const p=new Path2D();let raus=false;
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(i>=0&&j>=0&&i<D.w&&j<D.h&&D.gi[j*D.w+i]>=0)p.rect(ox+i*z,oy+j*z,z+.5,z+.5);else raus=true}
+      if(raus){g.fillStyle=ink;g.fillText(b.name,b.x,b.y);g.save();g.clip(p);g.fillStyle='#fff';g.fillText(b.name,b.x,b.y);g.restore()}
+      else{g.fillStyle='#fff';g.fillText(b.name,b.x,b.y)}
+    }
+  }
+}
+
+// Namen immer gleich setzen: rechts neben die Stadtgrenze, vertikal mittig zur Fläche.
+// Nur wenn dort die Landesgrenze, eine andere Stadt oder ein anderer Name im Weg ist, links daneben.
+function beschriftung(g,z,ox,oy,X,Y,fs,anz){
+  const ab=Math.max(5,fs*.45),h=fs*.8;
+  const innen=(x,y)=>{const i=Math.floor((x-ox)/z),j=Math.floor((y-oy)/z);return i>=0&&j>=0&&i<D.w&&j<D.h&&D.gi[j*D.w+i]>=0};
+  const st=OV.staedte.map(s=>{
+    const p=OV.linien.filter(l=>l.gemeinde===s.name).map(l=>l.punkte.map(([e,n])=>[X(e),Y(n)]));
+    const a=p.flat(),xs=a.map(q=>q[0]),ys=a.map(q=>q[1]);
+    return {name:T('stadt')[s.name]||s.name,p,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}});
+  // äusserster Punkt der Grenze auf Höhe des Namens (rechts bzw. links)
+  const rand=(s,y,re)=>{const ya=y-h/2-2,yb=y+h/2+2,xs=[];
+    for(const q of s.p)for(let k=0;k<q.length;k++){const a=q[k],b=q[(k+1)%q.length];
+      if(a[1]>=ya&&a[1]<=yb)xs.push(a[0]);
+      for(const yy of [ya,yb])if(a[1]!==b[1]&&(a[1]-yy)*(b[1]-yy)<0)xs.push(a[0]+(yy-a[1])*(b[0]-a[0])/(b[1]-a[1]))}
+    return xs.length?(re?Math.max(...xs):Math.min(...xs)):(re?s.x1:s.x0)};
+  // Anteil des Namens, der auf der Karte liegt (0–1); andere Namen und Städte dürfen nicht überdeckt werden
+  const anteil=(k,b,gesetzt)=>{
+    const ueber=q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1];
+    if(gesetzt.some(ueber)||st.some((s,m)=>m!==k&&ueber([s.x0-2,s.y0-2,s.x1+2,s.y1+2])))return -1;
+    let n=0,ja=0;
+    for(let y=b[1];y<=b[3]+.01;y+=(b[3]-b[1])/2)for(let x=b[0];x<=b[2]+.01;x+=Math.max(1,Math.min(z/2,(b[2]-b[0])/4))){n++;if(innen(x,y))ja++}
+    return ja/n};
+  const gesetzt=[],aus=[];
+  st.slice(0,anz).forEach((s,k)=>{
+    const y=(s.y0+s.y1)/2,w=g.measureText(s.name).width,xm=(s.x0+s.x1)/2-w/2;
+    const xr=rand(s,y,true)+ab,xl=rand(s,y,false)-ab-w;
+    const box=(x,y)=>[x,y-h/2,x+w,y+h/2];
+    // Reihenfolge: rechts, links, darüber, darunter
+    const vor=[box(xr,y),box(xl,y),box(xm,s.y0-ab-h/2),box(xm,s.y1+ab+h/2)];
+    for(const d of [.7,1.4,2.1])vor.push(box(xr,y-d*h),box(xr,y+d*h),box(xl,y-d*h),box(xl,y+d*h));
+    for(const d of [-.35,.35])vor.push(box(xm+d*w,s.y0-ab-h/2),box(xm+d*w,s.y1+ab+h/2));
+    let best=vor[0],bs=-2;
+    for(const b of vor){const a=anteil(k,b,gesetzt);if(a>=1){best=b;break}if(a>bs){bs=a;best=b}}
+    gesetzt.push(best);aus.push({name:s.name,x:best[0],y:(best[1]+best[3])/2});
+  });
+  return aus;
+}
+
+const B=document.createElement('canvas'),bctx=B.getContext('2d');
+let lupe=null;               // Mausposition in CSS-Pixeln, solange die Lupe aktiv ist
+const ZLS=[7,16];let zs=0;   // Zellgrösse in der Lupe (px): normal / per Klick näher
+let ZL=ZLS[0];
+
+function zeichne(){
+  if(!D)return;
+  const W=D.w,H=D.h,dpr=window.devicePixelRatio||1;
+  const frei=window.innerHeight-$('zeit').offsetHeight-40;
+  const b=Math.max(280,Math.min(c.parentElement.clientWidth,frei*W/H)),z=b/W;
+  c.style.width=b+'px';
+  c.width=B.width=Math.round(b*dpr);c.height=B.height=Math.round(H*z*dpr);c.style.height=(H*z)+'px';
+  bctx.setTransform(dpr,0,0,dpr,0,0);bctx.clearRect(0,0,b,H*z);
+  male(bctx,z,0,0,0,W-1,0,H-1,Math.min(14,Math.max(11,z*3.9)),b<600?8:99,KM);
+  zeige();
+}
+
+// Fertige Karte + markierte Zelle + Lupe auf die sichtbare Fläche bringen
+function zeige(){
+  if(!D)return;
+  const W=D.w,b=c.clientWidth,z=b/W,dpr=window.devicePixelRatio||1,ink=getComputedStyle(document.body).color;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(B,0,0);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(hover>=0){const k=D.zellen[hover];ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeRect((k%W)*z,Math.floor(k/W)*z,z,z)}
+  if(!lupe)return;
+  const R=Math.min(160,Math.max(90,b*.14)),px=lupe.x,py=lupe.y,mx=px/z,my=py/z,n=Math.ceil(R/ZL)+1;
+  const ox=px-mx*ZL,oy=py-my*ZL;
+  ctx.save();ctx.beginPath();ctx.arc(px,py,R,0,7);ctx.clip();
+  ctx.fillStyle=getComputedStyle(document.body).backgroundColor;ctx.fillRect(px-R,py-R,2*R,2*R);
+  male(ctx,ZL,ox,oy,Math.floor(mx)-n,Math.floor(mx)+n,Math.floor(my)-n,Math.floor(my)+n,12,99);
+  if(hover>=0){const k=D.zellen[hover];ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeRect(ox+(k%W)*ZL,oy+Math.floor(k/W)*ZL,ZL,ZL)}
+  ctx.restore();
+  ctx.beginPath();ctx.arc(px,py,R,0,7);ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();
+}
+
+function diagramm(){
+  if(!D)return;
+  const w=svg.clientWidth,h=svg.clientHeight||84,u=17,n=D.jahre.length,bw=w/n,an=D.ch.map(v=>v-D.ch_ref);
+  const mx=Math.max(...an),mn=Math.min(...an),sk=(h-u-14)/(mx-mn),y0=8+mx*sk;
+  const F=aktuell,x0=(F.von-D.jahre[0])*bw;
+  let s=`<rect x="${x0}" y="0" width="${bw*D.fenster}" height="${h-u+2}" fill="var(--line)"/>`;
+  s+=D.jahre.map((j,i)=>{const a=an[i],y=a>=0?y0-a*sk:y0,hh=Math.max(1,Math.abs(a)*sk);
+    return `<rect x="${i*bw+bw*.12}" y="${y}" width="${bw*.76}" height="${hh}" fill="${a>=0?'var(--acc)':'var(--kalt)'}"/>`}).join('');
+  s+=`<line x1="0" x2="${w}" y1="${y0}" y2="${y0}" stroke="var(--ink)" stroke-width="1"/>`;
+  s+=[1961,1980,2000,2025].map(j=>{const i=j-D.jahre[0];return `<text x="${Math.min(Math.max(i*bw+bw/2,14),w-14)}" y="${h-2}" text-anchor="middle" font-size="13" fill="var(--soft)">${j}</text>`}).join('');
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML=s;
+  // Regler genau unter die Balken legen: Griff steht unter dem letzten Jahr des Zeitraums
+  const r=12,i0=+reg.min-D.jahre[0],i1=+reg.max-D.jahre[0];
+  reg.style.marginLeft=(i0*bw+bw/2-r)+'px';reg.style.width=((i1-i0)*bw+2*r)+'px';
+}
+
+function setze(bis){
+  aktuell=fenster(+bis);reg.value=bis;
+  const F=aktuell,a=F.ch-D.ch_ref;
+  $('stand').innerHTML=T('stand')(F,a);
+  zeichne();diagramm();
+  if(hover>=0)infoText();
+}
+
+function zahlen(){
+  const F=fenster(D.jahre[D.jahre.length-1]);let g2=0;for(const v of F.d)if(v>=2)g2++;
+  $('vergleich').textContent=T('vergleich')(F);
+  $('zahlen').innerHTML=[
+    [vz(F.ch-D.ch_ref)+'\u00a0°C',T('z1')],
+    [Math.round(g2/F.d.length*100)+'\u00a0%',T('z2')]
+  ].map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
+}
+
+function infoText(){
+  const q=hover,F=aktuell;
+  info.innerHTML=T('zelle')(q,F);
+}
+function bewege(e){
+  if(!D)return;const rc=c.getBoundingClientRect(),z=rc.width/D.w,x=e.clientX-rc.left,y=e.clientY-rc.top;
+  lupe={x,y};
+  const i=Math.floor(x/z),j=Math.floor(y/z);
+  const q=(i>=0&&i<D.w&&j>=0&&j<D.h)?D.gi[j*D.w+i]:-1;
+  hover=q;
+  if(q<0)info.textContent=T('leer');else infoText();
+  zeige();
+}
+function stopp(){clearTimeout(timer);timer=null;$('spiel').setAttribute('aria-pressed','false');$('spiel').textContent=T('spiel')}
+$('spiel').addEventListener('click',()=>{
+  if(!D)return;if(timer){stopp();return}
+  if(+reg.value>=+reg.max)setze(reg.min);
+  $('spiel').setAttribute('aria-pressed','true');$('spiel').textContent=T('pause');
+  // Anfangs schneller: bis Ende der 1980er gibt es kaum Erwärmung zu sehen, danach ruhiges Tempo
+  const tempo=bis=>bis<1988?110:bis<1995?110+(bis-1988)*35:360;
+  const schritt=()=>{const v=+reg.value+1;if(v>+reg.max){stopp();return}setze(v);timer=setTimeout(schritt,tempo(v))};
+  timer=setTimeout(schritt,tempo(+reg.value));
+});
+reg.addEventListener('input',()=>{stopp();setze(reg.value)});
+// Hinweis beim Überfahren: Wert des Jahres, und im grauen Bereich, warum 10 Jahre
+const tipp=$('tipp');let tippT=null;
+svg.addEventListener('pointermove',e=>{
+  if(!D)return;const rc=svg.getBoundingClientRect(),bw=rc.width/D.jahre.length,i=Math.min(D.jahre.length-1,Math.max(0,Math.floor((e.clientX-rc.left)/bw)));
+  const j=D.jahre[i],F=aktuell,drin=j>=F.von&&j<=F.bis;
+  tipp.innerHTML=T('jahr')(j,D.ch[i],D.ch[i]-D.ch_ref)+(drin?
+    `<p>${T('tipp')}</p>`:'');
+  const zeigen=()=>{tipp.hidden=false;tipp.style.left=Math.min(Math.max((i+.5)*bw-tipp.offsetWidth/2,0),rc.width-tipp.offsetWidth)+'px'};
+  // erst nach kurzer Ruhe einblenden; ist der Hinweis schon offen, folgt er direkt der Maus
+  clearTimeout(tippT);if(tipp.hidden)tippT=setTimeout(zeigen,600);else zeigen();
+});
+svg.addEventListener('pointerleave',()=>{clearTimeout(tippT);tipp.hidden=true});
+svg.addEventListener('click',e=>{if(!D)return;const rc=svg.getBoundingClientRect(),i=Math.floor((e.clientX-rc.left)/(rc.width/D.jahre.length));
+  stopp();setze(Math.min(Math.max(D.jahre[0]+i,+reg.min),+reg.max))});
+c.addEventListener('pointermove',bewege);
+c.addEventListener('pointerdown',bewege);
+// Klick in die Lupe: näher heran, nochmals Klick: wieder zurück (nur Maus/Stift, beim Tippen wandert nur die Lupe)
+function zoomStufe(s){zs=s;ZL=ZLS[zs];c.classList.toggle('nah',zs>0)}
+let zeiger='mouse';c.addEventListener('pointerdown',e=>{zeiger=e.pointerType},true);
+c.addEventListener('click',e=>{if(!D||zeiger==='touch')return;zoomStufe(zs?0:1);bewege(e)});
+c.addEventListener('pointerleave',()=>{hover=-1;lupe=null;zoomStufe(0);zeige();info.textContent=T('leer')});
+const ro=new ResizeObserver(()=>{zeichne();diagramm()});ro.observe(c.parentElement);ro.observe(svg);addEventListener('resize',zeichne);
+const mo=new MutationObserver(()=>{zeichne();diagramm()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+// alle festen Texte in der gewählten Sprache setzen; Karte und Zahlen neu zeichnen
+function sprache(l){
+  L=l;document.documentElement.lang=l;document.title=T('titel');
+  document.querySelectorAll('[data-t]').forEach(e=>e.innerHTML=T(e.dataset.t));
+  document.querySelectorAll('[data-a]').forEach(e=>e.setAttribute('aria-label',T(e.dataset.a)));
+  document.querySelectorAll('.sprache button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));
+  $('spiel').textContent=T(timer?'pause':'spiel');
+  info.textContent=T('leer');tipp.hidden=true;punkteLegende();
+  if(D){zahlen();setze(reg.value)}
+}
+document.querySelectorAll('.sprache button').forEach(b=>b.onclick=()=>{
+  sprache(b.dataset.l);history.replaceState(null,'',location.pathname+location.search+(b.dataset.l==='en'?'#en':''))});
+sprache(L);
+
+fetch('jahre.json').then(r=>r.json()).then(j=>{
+  D={...j,zellen:b64(j.zellen,Uint32Array),ref:b64(j.ref10,Int16Array),anom:b64(j.anom10,Int8Array)};
+  D.gi=new Int32Array(D.w*D.h).fill(-1);D.zellen.forEach((k,q)=>{D.gi[k]=q});
+  reg.min=D.jahre[0]+D.fenster-1;reg.max=D.jahre[D.jahre.length-1];
+  $('lade').remove();zahlen();setze(reg.max);
+  fetch('overlay.json').then(r=>r.json()).then(o=>{OV=o;zeichne()}).catch(()=>{});
+  if(document.fonts)document.fonts.ready.then(()=>{zeichne();diagramm()});
+}).catch(()=>{$('lade').textContent=T('fehler')});
+}
+</script>
+</body>
+</html>
