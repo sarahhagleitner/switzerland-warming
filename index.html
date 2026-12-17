@@ -242,23 +242,23 @@ function male(g,z,ox,oy,i0,i1,j0,j1,fs,anz,grob=1){
     g.strokeStyle='#fff';g.lineWidth=Math.min(1.2,Math.max(.6,z*.12));g.lineJoin='round';g.beginPath();
     for(const l of OV.linien){l.punkte.forEach(([e,n],i)=>i?g.lineTo(X(e),Y(n)):g.moveTo(X(e),Y(n)));g.closePath()}
     g.stroke();
-    g.font=`700 ${fs}px Inter,Helvetica,Arial,sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';
-    // Weiss auf der Karte; ragt ein Name doch über den Rand (sehr schmale Fenster), ist dieser Teil dunkel
-    for(const b of beschriftung(g,z,ox,oy,X,Y,fs,anz)){
-      const w=g.measureText(b.name).width,i0=Math.floor((b.x-ox)/z),i1=Math.floor((b.x+w-ox)/z),j0=Math.floor((b.y-fs-oy)/z),j1=Math.floor((b.y+fs-oy)/z);
-      const p=new Path2D();let raus=false;
-      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(i>=0&&j>=0&&i<D.w&&j<D.h&&D.gi[j*D.w+i]>=0)p.rect(ox+i*z,oy+j*z,z+.5,z+.5);else raus=true}
-      if(raus){g.fillStyle=ink;g.fillText(b.name,b.x,b.y);g.save();g.clip(p);g.fillStyle='#fff';g.fillText(b.name,b.x,b.y);g.restore()}
-      else{g.fillStyle='#fff';g.fillText(b.name,b.x,b.y)}
-    }
+    g.font=`700 ${fs}px Inter,Helvetica,Arial,sans-serif`;g.textBaseline='middle';g.textAlign='left';
+    // Liegt ein Punkt auf der gezeichneten Karte? In der Übersicht zählen die grossen Kästchen, in der Lupe die Quadratkilometer
+    const G=grob>1?grobDaten(grob):null;
+    const drin=(x,y)=>{const i=Math.floor((x-ox)/z),j=Math.floor((y-oy)/z);
+      if(i<0||j<0||i>=D.w||j>=D.h)return false;
+      return G?G.n[Math.floor(j/grob)*G.w+Math.floor(i/grob)]>=grob*grob/2:D.gi[j*W+i]>=0};
+    // Namen immer weiss auf der Karte; wer nicht ganz auf die Karte passt, wird weggelassen (siehe beschriftung)
+    g.fillStyle='#fff';
+    for(const b of beschriftung(g,z,ox,oy,X,Y,fs,anz,drin))g.fillText(b.name,b.x,b.y);
   }
 }
 
 // Namen immer gleich setzen: rechts neben die Stadtgrenze, vertikal mittig zur Fläche.
 // Nur wenn dort die Landesgrenze, eine andere Stadt oder ein anderer Name im Weg ist, links daneben.
-function beschriftung(g,z,ox,oy,X,Y,fs,anz){
+function beschriftung(g,z,ox,oy,X,Y,fs,anz,drin){
   const ab=Math.max(5,fs*.45),h=fs*.8;
-  const innen=(x,y)=>{const i=Math.floor((x-ox)/z),j=Math.floor((y-oy)/z);return i>=0&&j>=0&&i<D.w&&j<D.h&&D.gi[j*D.w+i]>=0};
+  const innen=drin;
   const st=OV.staedte.map(s=>{
     const p=OV.linien.filter(l=>l.gemeinde===s.name).map(l=>l.punkte.map(([e,n])=>[X(e),Y(n)]));
     const a=p.flat(),xs=a.map(q=>q[0]),ys=a.map(q=>q[1]);
@@ -288,6 +288,7 @@ function beschriftung(g,z,ox,oy,X,Y,fs,anz){
     for(const d of [-.35,.35])vor.push(box(xm+d*w,s.y0-ab-h/2),box(xm+d*w,s.y1+ab+h/2));
     let best=vor[0],bs=-2;
     for(const b of vor){const a=anteil(k,b,gesetzt);if(a>=1){best=b;break}if(a>bs){bs=a;best=b}}
+    if(bs<1&&anteil(k,best,gesetzt)<1)return;   // passt nirgends ganz auf die Karte (kleine Bildschirme): weglassen
     gesetzt.push(best);aus.push({name:s.name,x:best[0],y:(best[1]+best[3])/2});
   });
   return aus;
