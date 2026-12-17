@@ -2,7 +2,7 @@
 
 An interactive map of the mean annual temperature for every square kilometre of Switzerland, 1961–2025.
 
-**[Open the interactive map →](./#en)** (German version: remove `#en` or use the DE | EN switch)
+**[Open the interactive map →](https://sarahhagleitner.github.io/switzerland-warming/#en)** (German version: remove `#en` or use the DE | EN switch)
 
 ![Poster version: 2016–2025 compared with 1961–1990](poster.png)
 

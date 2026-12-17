@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#8c8c8c,#9a9a9a);--line:light-dark(#e6e1de,#3a3636);--acc:#f26a2d;--kalt:light-dark(#c9c4c1,#5a5554)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:light-dark(#fff,#141414);--ink:light-dark(#141414,#f2f2f2);--soft:light-dark(#8c8c8c,#9a9a9a);--line:light-dark(#e6e1de,#3a3636);--acc:#f26a2d;--kalt:light-dark(#c9c4c1,#5a5554)}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Helvetica,Arial,sans-serif;overflow-x:clip}
 main{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
@@ -25,6 +25,7 @@ h1{font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10
 .kopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;margin:0 0 8px}
 .zeit h2{font-size:14px;font-weight:700;margin:0;text-transform:uppercase;letter-spacing:.04em}
 .zeit h2 span{font-weight:400;text-transform:none;letter-spacing:0;color:var(--soft)}
+.steuer>div{padding-right:12px}
 .steuer{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
 #chart{display:block;width:100%;height:84px;cursor:pointer}
 .diag{position:relative}
@@ -61,6 +62,8 @@ canvas.nah{cursor:zoom-out}
   .karte{grid-template-columns:1fr}
   .legende{order:2;flex-direction:row;flex-wrap:wrap;gap:20px 40px}
   .rampe,.ticks{height:170px}
+  .steuer{gap:12px}
+  .steuer button{min-width:0;padding:0 18px;font-size:14px}
 }
 .punkte span{display:inline-flex;align-items:center;gap:10px;font-size:12px;color:var(--soft)}
 .punkte b{display:inline-flex;justify-content:center;align-items:center;width:14px}
@@ -128,7 +131,7 @@ de:{titel:'Wie sich die Schweiz seit 1961 erwärmt hat',
   z1:'Temperaturanstieg im Schweizer Landesmittel',
   z2:'der Landesfläche erwärmten sich um mindestens 2 °C',
   waehlen:'Zeitliche Entwicklung <span>– Zeitraum über den Regler oder per Klick auswählen</span>',
-  spiel:'▶ Abspielen',pause:'❚❚ Pausieren',
+  spiel:'▶\uFE0E Abspielen',pause:'❚❚ Pausieren',
   leer:'Lokale Temperaturwerte lassen sich mit dem Mauszeiger erkunden. Ein Klick zoomt näher heran.',
   leer_touch:'Lokale Temperaturwerte lassen sich durch Tippen auf die Karte erkunden.',
   l_temp:'<small>Farbe</small>Mittlere Jahrestemperatur<span>Durchschnitt des gewählten Zehnjahreszeitraums</span>',
@@ -153,7 +156,7 @@ en:{titel:'How Switzerland has warmed since 1961',
   z1:'Temperature rise, Swiss national average',
   z2:'of the country’s area warmed by at least 2 °C',
   waehlen:'Change over time <span>– select a period with the slider or by clicking a bar</span>',
-  spiel:'▶ Play',pause:'❚❚ Pause',
+  spiel:'▶\uFE0E Play',pause:'❚❚ Pause',
   leer:'Explore local temperatures with the mouse pointer. Click to zoom in further.',
   leer_touch:'Tap the map to explore local temperatures.',
   l_temp:'<small>Colour</small>Mean annual temperature<span>Average of the selected ten-year period</span>',
@@ -269,6 +272,7 @@ function beschriftung(g,z,ox,oy,X,Y,fs,anz){
   // Anteil des Namens, der auf der Karte liegt (0–1); andere Namen und Städte dürfen nicht überdeckt werden
   const anteil=(k,b,gesetzt)=>{
     const ueber=q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1];
+    if(b[0]<ox||b[2]>ox+z*D.w||b[1]<oy||b[3]>oy+z*D.h)return -1;
     if(gesetzt.some(ueber)||st.some((s,m)=>m!==k&&ueber([s.x0-2,s.y0-2,s.x1+2,s.y1+2])))return -1;
     let n=0,ja=0;
     for(let y=b[1];y<=b[3]+.01;y+=(b[3]-b[1])/2)for(let x=b[0];x<=b[2]+.01;x+=Math.max(1,Math.min(z/2,(b[2]-b[0])/4))){n++;if(innen(x,y))ja++}
